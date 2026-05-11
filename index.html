@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12306 火车票重命名工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 600px;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .upload-formats {
+            display: inline-block;
+            background: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #667eea;
+            border: 1px solid #667eea;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .selected-files {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .selected-files.show {
+            display: block;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            font-size: 13px;
+            color: #666;
+            border-bottom: 1px solid #eee;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-name {
+            word-break: break-all;
+            flex: 1;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .file-size {
+            color: #999;
+            margin-left: 10px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .file-remove {
+            cursor: pointer;
+            color: #e74c3c;
+            margin-left: 10px;
+            font-weight: bold;
+        }
+
+        .file-remove:hover {
+            color: #c0392b;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: #ecf0f1;
+            color: #333;
+        }
+
+        .btn-clear:hover {
+            background: #d5dbdf;
+        }
+
+        .progress-section {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .progress-section.show {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 13px;
+            color: #666;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+        }
+
+        .results-section.show {
+            display: block;
+        }
+
+        .result-summary {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .result-item {
+            font-size: 13px;
+            padding: 8px 0;
+            color: #666;
+        }
+
+        .result-item.success {
+            color: #27ae60;
+        }
+
+        .result-item.failed {
+            color: #e74c3c;
+        }
+
+        .result-icon {
+            margin-right: 5px;
+        }
+
+        .btn-download {
+            width: 100%;
+            margin-top: 15px;
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #229954;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(39, 174, 96, 0.3);
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.error {
+            background: #fadbd8;
+            color: #c0392b;
+            border: 1px solid #e74c3c;
+        }
+
+        .message.success {
+            background: #d5f4e6;
+            color: #27ae60;
+            border: 1px solid #27ae60;
+        }
+
+        .message.info {
+            background: #d6eaf8;
+            color: #2874a6;
+            border: 1px solid #3498db;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚂 火车票重命名工具</h1>
+        <p class="subtitle">在线 OCR 识别，自动批量重命名</p>
+
+        <div id="message" class="message"></div>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📤</div>
+            <div class="upload-text">拖拽文件或点击上传</div>
+            <div class="upload-hint">支持单个或多个文件</div>
+            <div class="upload-formats">ZIP • PDF • JPG • PNG • BMP</div>
+            <input type="file" id="fileInput" multiple accept=".zip,.pdf,.jpg,.jpeg,.png,.bmp,.gif,.tiff">
+        </div>
+
+        <div id="selectedFiles" class="selected-files">
+            <div style="margin-bottom: 10px; font-weight: 500; color: #333;">已选择的文件：</div>
+            <div id="fileList"></div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-submit" id="submitBtn" disabled>开始处理</button>
+            <button class="btn-clear" id="clearBtn">清空</button>
+        </div>
+
+        <div id="progressSection" class="progress-section">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">准备上传...</div>
+        </div>
+
+        <div id="resultsSection" class="results-section">
+            <div class="result-summary" id="resultSummary"></div>
+            <div id="resultList"></div>
+            <button class="btn-download" id="downloadBtn">📥 下载重命名文件</button>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFilesDiv = document.getElementById('selectedFiles');
+        const fileListDiv = document.getElementById('fileList');
+        const submitBtn = document.getElementById('submitBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const progressSection = document.getElementById('progressSection');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultSummary = document.getElementById('resultSummary');
+        const resultList = document.getElementById('resultList');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const messageDiv = document.getElementById('message');
+
+        let selectedFiles = [];
+        let currentZipData = null;
+
+        // 拖拽处理
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            selectedFiles = Array.from(files);
+            updateFileList();
+            submitBtn.disabled = selectedFiles.length === 0;
+        }
+
+        function updateFileList() {
+            if (selectedFiles.length === 0) {
+                selectedFilesDiv.classList.remove('show');
+                return;
+            }
+
+            fileListDiv.innerHTML = selectedFiles.map((file, idx) => {
+                const size = (file.size / 1024 / 1024).toFixed(2);
+                return `
+                    <div class="file-item">
+                        <span class="file-name">${file.name}</span>
+                        <span class="file-size">${size} MB</span>
+                        <span class="file-remove" onclick="removeFile(${idx})">×</span>
+                    </div>
+                `;
+            }).join('');
+
+            selectedFilesDiv.classList.add('show');
+        }
+
+        function removeFile(idx) {
+            selectedFiles.splice(idx, 1);
+            updateFileList();
+            submitBtn.disabled = selectedFiles.length === 0;
+        }
+
+        clearBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            fileInput.value = '';
+            updateFileList();
+            submitBtn.disabled = true;
+            hideMessage();
+            resultsSection.classList.remove('show');
+            progressSection.classList.remove('show');
+        });
+
+        function showMessage(type, text) {
+            messageDiv.className = `message show ${type}`;
+            messageDiv.textContent = text;
+        }
+
+        function hideMessage() {
+            messageDiv.classList.remove('show');
+        }
+
+        submitBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) {
+                showMessage('error', '请先选择文件');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            progressSection.classList.add('show');
+            resultsSection.classList.remove('show');
+            hideMessage();
+
+            try {
+                // 上传文件
+                const formData = new FormData();
+                selectedFiles.forEach(file => {
+                    formData.append('files', file);
+                });
+
+                progressText.innerHTML = '<span class="spinner"></span>上传中...';
+                progressFill.style.width = '30%';
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                progressText.innerHTML = '<span class="spinner"></span>处理中...';
+                progressFill.style.width = '60%';
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || '处理失败');
+                }
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    throw new Error(result.error || '处理失败');
+                }
+
+                progressFill.style.width = '100%';
+                progressText.textContent = '完成！';
+
+                // 显示结果
+                currentZipData = result.zip_data;
+                displayResults(result);
+
+                showMessage('success', `成功处理 ${result.processed} 个文件`);
+
+                // 隐藏进度条，显示结果
+                setTimeout(() => {
+                    progressSection.classList.remove('show');
+                    resultsSection.classList.add('show');
+                }, 500);
+
+            } catch (error) {
+                progressSection.classList.remove('show');
+                showMessage('error', '错误：' + error.message);
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        function displayResults(data) {
+            const summary = `✓ 成功: ${data.processed} 个 | ✗ 失败: ${data.failed} 个`;
+            resultSummary.textContent = summary;
+
+            resultList.innerHTML = data.results.map(result => {
+                if (result.status === 'success') {
+                    return `<div class="result-item success"><span class="result-icon">✓</span>${result.filename} → ${result.newname}</div>`;
+                } else {
+                    return `<div class="result-item failed"><span class="result-icon">✗</span>${result.filename}: ${result.message}</div>`;
+                }
+            }).join('');
+        }
+
+        downloadBtn.addEventListener('click', async () => {
+            if (!currentZipData) {
+                showMessage('error', '没有可下载的文件');
+                return;
+            }
+
+            try {
+                downloadBtn.disabled = true;
+                downloadBtn.innerHTML = '<span class="spinner"></span>下载中...';
+
+                const response = await fetch('/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ zip_data: currentZipData })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || '下载失败');
+                }
+
+                // 触发浏览器下载
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '火车票_' + new Date().toISOString().split('T')[0] + '.zip';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                a.remove();
+
+                showMessage('success', '文件已下载');
+
+            } catch (error) {
+                showMessage('error', '下载失败：' + error.message);
+            } finally {
+                downloadBtn.disabled = false;
+                downloadBtn.innerHTML = '📥 下载重命名文件';
+            }
+        });
+    </script>
+</body>
+</html>
